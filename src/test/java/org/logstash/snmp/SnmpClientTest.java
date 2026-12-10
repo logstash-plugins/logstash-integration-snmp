@@ -94,7 +94,9 @@ import static org.mockito.Mockito.when;
 class SnmpClientTest {
     private static final Duration CLIENT_CLOSE_TIMEOUT = Duration.ofSeconds(5);
     private static final String HOST_ADDRESS = "localhost/161";
-    private static final int PORT = 1069;
+    // Port 0 lets the OS pick a free ephemeral port for every client, so a socket that
+    // is still bound (e.g. a client whose close timed out) cannot break other tests.
+    private static final int PORT = 0;
     private static final String LOCAL_ENGINE_ID = new String(MPv3.createLocalEngineID());
     private static final UsmUser USER = new UsmUser(
             new OctetString("admin"),
@@ -244,7 +246,7 @@ class SnmpClientTest {
                         "client-one-pass",
                         "noAuthNoPriv"
                 ).build();
-             final SnmpClient clientTwo = creatEmptyClientBuilder(mibManager, Set.of("tcp"), PORT + 1)
+             final SnmpClient clientTwo = creatEmptyClientBuilder(mibManager, Set.of("tcp"), PORT)
                      .addUsmUser(securityName.toString(),
                              "md5",
                              "client-two-pass",
