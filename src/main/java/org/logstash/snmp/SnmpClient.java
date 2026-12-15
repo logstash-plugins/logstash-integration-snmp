@@ -655,8 +655,13 @@ public class SnmpClient implements Closeable {
             // might block if the pool #stop gets invoked before the #run reaches
             // the #wait for new tasks, which is never notified. It affects mainly
             // tests, where the client is closed very often.
-            CompletableFuture.runAsync(this::closeSnmpClient)
-                    .get(closeTimeoutDuration.toMillis(), TimeUnit.MILLISECONDS);
+            // A dedicated thread is used, so a hung close can't pin a shared
+            // ForkJoinPool.commonPool() worker and starve later closes.
+            CompletableFuture.runAsync(this::closeSnmpClient, task -> {
+                final Thread thread = new Thread(task, "snmp-client-close");
+                thread.setDaemon(true);
+                thread.start();
+            }).get(closeTimeoutDuration.toMillis(), TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             logger.error("Current thread was interrupted while closing the SNMP client. Aborting", e);
             Thread.currentThread().interrupt();
